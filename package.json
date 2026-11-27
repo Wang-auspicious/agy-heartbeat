@@ -1,0 +1,18 @@
+{
+  "name": "agy-heartbeat",
+  "version": "0.1.0",
+  "description": "Stateful heartbeat scheduler, quiet polling supervisor, and multi-wave acceptance state machine plugin for Google Antigravity.",
+  "license": "MIT",
+  "author": "Wang-auspicious",
+  "bin": {
+    "agy-heartbeat": "./tools/heartbeat/cli.js"
+  },
+  "scripts": {
+    "test": "node --test test/run-tests.js",
+    "install-plugin": "node ./install.js --copy",
+    "status": "node ./install.js --status"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
