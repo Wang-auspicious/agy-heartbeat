@@ -1,8 +1,8 @@
 {
   "name": "agy-heartbeat",
-  "displayName": "AGY Heartbeat — 定时唤醒监督与多 Wave 轮询验收引擎",
+  "displayName": "AGY Heartbeat — 通用定时唤醒监督与轮询编排引擎",
   "version": "0.1.0",
-  "description": "Codex-inspired stateful heartbeat scheduler and multi-wave polling supervisor for Google Antigravity. Periodically wakes up the same conversation (preserving open browser tabs and disk-backed state), polls long-running tasks like Gemini Web Wave 1-5, saves deliverables locally, verifies acceptance, dispatches the next wave, stays quiet while pending (DONT_NOTIFY), and auto-stops on completion.",
+  "description": "Codex-inspired general-purpose stateful heartbeat scheduler for Google Antigravity. Turn any natural-language polling, monitoring, or multi-stage workflow (long builds/training, CI/PR checks, file/API watchers, or browser/Gemini Web Wave 1-5) into a durable disk-backed same-conversation heartbeat with quiet DONT_NOTIFY polling, flexible pause/edit/delete, and automatic stop on completion.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Wang-auspicious",
@@ -15,8 +15,8 @@
   },
   "disabled": false,
   "suggestedPrompts": [
-    "/heartbeat 创建一个每 20 分钟唤醒一次的 Wave 1-5 Gemini Web 监督任务，出结果自动下载验收并推进下一 Wave",
-    "查看我当前所有的定时心跳监督任务状态与最近轮询记录",
-    "暂停、恢复或手动触发一次指定心跳监督任务检查"
+    "帮我建一个每 15 分钟唤醒一次的监督任务：盯住当前长时间运行任务，未完成就静默跳过，完成就自动验收并推进下一步",
+    "查看我当前所有定时心跳任务的状态与最近轮询记录",
+    "帮我暂停、修改频率或彻底删除指定的心跳任务"
   ]
 }

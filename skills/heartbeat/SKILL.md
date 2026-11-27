@@ -1,25 +1,42 @@
 ---
 name: heartbeat
 description: >-
-  Codex-style stateful heartbeat scheduler and multi-wave polling supervisor for
-  Google Antigravity. Periodically wakes up the same conversation using native
-  `schedule(CronExpression, IsDaemon=true)` backed by durable disk checkpoints
-  (`~/.gemini/config/agy-heartbeat/jobs/<id>/job.json`), monitors long-running
-  tasks such as Gemini Web Wave 1-5 (1h+ per wave), downloads/saves results
-  locally, verifies acceptance, dispatches the next wave, stays quiet while
-  pending (`DONT_NOTIFY`), and automatically cancels its schedule on completion.
-  Use on `/heartbeat` or whenever the user wants periodic wakeup supervision,
-  wave-by-wave orchestration, or long-running polling tasks.
+  Codex-style general-purpose stateful heartbeat scheduler for Google Antigravity.
+  Turn any natural-language polling, monitoring, or multi-stage task (long
+  training/build runs, CI/PR checks, file/API watchers, batch pipelines, or
+  right-hand browser / Gemini Web Wave 1-5) into a durable disk-backed
+  same-conversation heartbeat (`schedule` with `CronExpression` + `IsDaemon=true`),
+  staying quiet while pending (`DONT_NOTIFY`), supporting one-sentence pause,
+  edit, or delete, and automatically cancelling its schedule on completion.
+  Use on `/heartbeat` or whenever the user describes any periodic wakeup,
+  polling supervision, or staged follow-up task in natural language.
 ---
 
-# Stateful Heartbeat & Multi-Wave Supervisor (`agy-heartbeat`)
+# General-Purpose Stateful Heartbeat Scheduler (`agy-heartbeat`)
 
 Bring Codex Desktop's `kind = "heartbeat"` same-thread polling architecture into
-Google Antigravity using **durable disk state** + **native in-conversation
-`schedule` cron** + **quiet-by-default `NOTIFY | DONT_NOTIFY` reporting**.
+Google Antigravity for **any** recurring supervision, polling, or multi-stage
+task — from long local builds/training jobs, CI/PR checks, file/API/download
+monitors, to browser/Gemini Web multi-wave workflows — all designed directly
+from plain natural language and trivially stoppable/deletable at any time.
 
 > **CLI path**: `~/.gemini/config/plugins/agy-heartbeat/tools/heartbeat/cli.js`
 > (pure Node.js, zero dependencies).
+
+## Natural-Language Design & Instant Stop/Delete
+
+- **Zero ceremony to create**: The user only describes *what* to watch, *how
+  often*, and *what to do when ready* in natural language. You design the job,
+  choose single-task polling (`--prompt`) or multi-stage waves (`wave add`),
+  persist it on disk, and arm `schedule(CronExpression, IsDaemon=true)`.
+- **Instant stop / delete (Codex-style flexibility)**:
+  - Whenever the user says "stop / delete / cancel / pause that heartbeat", run
+    `job delete <id>` (or `job pause <id>`) AND immediately call
+    `manage_task(Action="kill", TaskId=job.binding.scheduleTaskId)`.
+  - Even if the user removes the job directory on disk directly, the next
+    heartbeat tick sees the missing/inactive job and self-kills immediately.
+  - To change interval or instructions mid-flight: update the job on disk, kill
+    the old `schedule` task, and re-arm with the new cron expression.
 
 ## Why Not Plain AGY `/automation` Alone?
 

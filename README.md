@@ -1,36 +1,46 @@
 # AGY-Heartbeat
 
-> **Codex-style stateful heartbeat scheduler & multi-wave polling supervisor for Google Antigravity — wake up the same conversation every N minutes, keep your right-hand browser tab alive, save deliverables locally, verify acceptance, auto-advance Wave 1 → 5, stay quiet while pending (`DONT_NOTIFY`), and auto-stop on completion. Pure Node.js (`0` dependencies).**
+> **Codex-style general-purpose stateful heartbeat scheduler for Google Antigravity — describe any polling, monitoring, or multi-stage job in natural language (builds/training, CI/PR checks, file/API watchers, or browser/Gemini Web Wave 1–5), wake up the same conversation every N minutes, stay quiet while pending (`DONT_NOTIFY`), pause/delete effortlessly anytime, and auto-stop on completion. Pure Node.js (`0` dependencies).**
+
+---
+
+## 10-Second Install Inside Antigravity
+
+Paste this prompt into any Antigravity chat window:
+
+```text
+Please clone https://github.com/Wang-auspicious/agy-heartbeat locally and run `node install.js --copy` to globally install and enable the `agy-heartbeat` plugin, then verify it with `node install.js --status`.
+```
 
 ---
 
 ## Why `agy-heartbeat`?
 
-Antigravity's built-in `/automation` (`sidecar.json`) starts a **brand-new blank conversation** on every cron tick (`agentapi new-conversation`) — great for stateless daily digests, but unable to supervise a multi-hour Wave 1–5 task running inside your open right-hand browser tab.
+Antigravity's built-in `/automation` (`sidecar.json`) starts a **brand-new blank conversation** on every cron tick (`agentapi new-conversation`) — great for stateless daily digests, but unable to hold stateful same-thread context, open browser subagents, quiet-on-pending polling, or automatic self-stop.
 
-Inspired by reverse-engineering Codex Desktop's `kind = "heartbeat"` architecture (`target_thread_id`, quiet-by-default `<heartbeat><decision>NOTIFY|DONT_NOTIFY</decision></heartbeat>`, self-updating phase state, and self-stop), `agy-heartbeat` pairs:
+Inspired by reverse-engineering Codex Desktop's `kind = "heartbeat"` architecture (`target_thread_id`, quiet-by-default `<heartbeat><decision>NOTIFY|DONT_NOTIFY</decision></heartbeat>`, self-updating phase state, and instant stop/delete), `agy-heartbeat` pairs:
 
-1. **Durable Disk State Machine** (`~/.gemini/config/agy-heartbeat/jobs/<id>/job.json` + `history.jsonl`) — immune to 256K context compaction across 5+ hour runs.
-2. **Antigravity Native In-Conversation `schedule(CronExpression, IsDaemon=true)`** — wakes up the **exact same conversation** and reuses your open right-hand `browser` subagent (`agy-gemini-web`).
-3. **Wave Pipeline & Acceptance Gate** — poll -> save locally -> `verify wave` -> advance to Wave `N+1` -> auto-kill schedule via `manage_task(kill)` when the final wave passes.
-4. **Optional Cross-Restart Sidecar Export** — `sidecar export` generates a disk-backed `sidecar.json` when you explicitly want polling to survive app restarts without amnesia.
-
----
-
-## Install
-
-```bash
-node ./install.js --copy
-node ./install.js --status
-```
+1. **Durable Disk State Machine** (`~/.gemini/config/agy-heartbeat/jobs/<id>/job.json` + `history.jsonl`) — survives 256K context compaction across multi-hour runs.
+2. **Antigravity Native In-Conversation `schedule(CronExpression, IsDaemon=true)`** — wakes up the **exact same conversation** and preserves live context / subagents.
+3. **Flexible Modes**:
+   - **Generic Polling & Supervision**: long local builds/training, GitHub PR/CI checks, API/file/download readiness, periodic health checks.
+   - **Multi-Stage / Wave Pipelines**: poll -> save deliverables locally -> `verify wave` -> advance to next stage -> auto-kill schedule via `manage_task(kill)` when done.
+4. **Zero-Friction Control**: create from natural language, pause/change cadence/delete in one sentence (or delete the job folder directly — next tick self-kills cleanly).
+5. **Optional Cross-Restart Sidecar Export**: `sidecar export` generates a disk-backed `sidecar.json` when you explicitly want polling to survive app restarts without amnesia.
 
 ---
 
-## Typical Usage (Gemini Web Wave 1–5)
+## Natural-Language Examples
 
 ```text
-/heartbeat 我在右侧栏 Gemini Web 发了 Wave 1-5 任务，每个 Wave 预计 1 小时以上。
-请每 20 分钟唤醒检查一次：还在跑就静默跳过，出结果就保存到本地目录并做验收，通过后自动发下一个 Wave 的 prompt，全部完成后自动停止定时任务并汇报给我。
+# Any long-running local or CI task
+每 15 分钟唤醒检查一次训练日志有没有收敛：还在跑就静默，收敛了自动跑评估脚本并汇报给我，完成后自动停掉定时任务。
+
+# Multi-wave browser / Gemini Web task
+我在右侧栏发了 Wave 1-5，每 20 分钟检查一次，出结果就保存到本地并验收，通过后发下一个 Wave，全部完成后自动停止。
+
+# Instant control
+看看当前心跳任务状态 / 改成每 30 分钟一次 / 直接删掉这个心跳任务。
 ```
 
 ---

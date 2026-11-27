@@ -1,12 +1,12 @@
-# Antigravity 定时唤醒监督与多 Wave 轮询规范 (agy-heartbeat)
+# Antigravity 通用定时唤醒监督与轮询规范 (agy-heartbeat)
 
-## 1. 触发方式（命令 / 自然语言 / 长任务自主启用）
-- **显式命令**：用户输入 `/heartbeat` 或点名 `heartbeat` 技能时，立即加载并执行 `heartbeat` 技能。
-- **自然语言**：用户要求“每 N 分钟唤醒检查一次 / 定时轮询 / 监督 Wave 1–5 / 出结果下载本地验收后自动发下一波 / 查看或暂停心跳任务”时，直接启用 `agy-heartbeat`，**不要**把这类有状态轮询任务错误路由到无记忆的 `/automation`（每次开新空会话的 sidecar）。
-- **默认运行机制**：有状态监督（如右侧浏览器 Gemini Web 长耗时 Wave 1–5、长时间构建/训练、异步外部任务）优先使用 **盘面状态机（`~/.gemini/config/agy-heartbeat/jobs/<id>/job.json`）+ 会话内原生 `schedule(CronExpression, IsDaemon=true)`**，从而在同一会话内保留打开的右侧 `browser` 子代理并抗 256K 上下文压缩。
+## 1. 适用范围与自然语言触发（不限于任何单一工具）
+- **通用场景**：适用于**任意**需要周期性唤醒、状态轮询、条件触发或分阶段推进的长任务——包括但不限于：长时间训练/编译/脚本监控、GitHub PR/CI 盯盘、文件/接口/下载轮询、定时巡检、以及右侧浏览器（如 Gemini Web）的多 Wave 长耗时任务。
+- **自然语言即建即用**：用户只需口头说出监控目标、大致频率、完成条件或后续动作（无需手写 cron、JSON 或命令，也无需敲 `/heartbeat`），主 Agent 直接设计好状态机、落盘 `job.json` 并挂载会话内原生 `schedule(CronExpression, IsDaemon=true)`，同时不要把这类有状态轮询任务错误路由到每次开新空白会话的 `/automation`。
+- **随手暂停 / 改频 / 一键删除**：用户随时说“停掉 / 删掉 / 暂停 / 改到每 N 分钟”，立即调用 `job delete`（或 `job pause`）并用 `manage_task(Action="kill")` 注销对应定时器，做到像 Codex 一样即删即停、零残留。
 
 ## 2. 必须遵守的硬约束
-1. **静默轮询优先（Codex `DONT_NOTIFY` 协议）**：目标仍在运行、未出结果时，调用 `tick record --decision DONT_NOTIFY`，仅输出精简心跳状态，绝不反复刷屏打扰用户；仅在 Wave 完成、验收失败、状态切换或全部结束时输出 `NOTIFY`。
-2. **先落盘、再验收、后推进**：每次轮询先读盘面 `job.json`；若 `status !== "ACTIVE"` 立即用 `manage_task(Action="kill")` 停止定时器。Wave 产出必须先保存/下载到本地 `outputDir` 并通过 `verify wave` + 语义验收，才允许推进下一 Wave。
-3. **完成即自停**：`tick record` 返回 `shouldKillSchedule: true`（全部 Wave 通过或达到上限）时，必须主动调用 `manage_task(Action="kill", TaskId=...)` 注销定时任务，防止空转。
+1. **静默轮询优先（Codex `DONT_NOTIFY` 协议）**：目标仍在运行或状态无实质变化时，记录 `tick record --decision DONT_NOTIFY`，只输出极简心跳块不刷屏；仅在阶段完成、验收失败、状态跃迁或需用户介入时 `NOTIFY`。
+2. **先读盘、再检查、缺失即自停**：每次唤醒先读取盘面 `job.json`；若文件已被删除或 `status !== "ACTIVE"`，立即调用 `manage_task(Action="kill")` 自停定时器并静默退出。
+3. **落盘验收与完成自停**：需要交付产物的任务必须先落盘验证再推进下一阶段；`tick record` 返回 `shouldKillSchedule: true` 时必须主动 `manage_task(Action="kill")` 销毁定时器。
 4. **跨重启兜底**：仅当用户明确要求关闭 Antigravity 后仍继续运行，才使用 `sidecar export` 生成带盘面状态文件的 `sidecar.json`（禁止擅自修改 `user_config.json` 启用）。

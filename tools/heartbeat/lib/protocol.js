@@ -18,7 +18,7 @@ function buildWakeupPrompt(job, { root, cliPath } = {}) {
     `  <notification_policy>${job.notificationPolicy}</notification_policy>`,
     '  <instructions>',
     `    1. FIRST inspect durable disk state: run \`node "${resolvedCli}" job show ${job.id}\`.`,
-    '       - If `status` is NOT `ACTIVE` (e.g. `PAUSED`, `COMPLETED`, or `FAILED`), immediately cancel the active schedule via `manage_task(Action="kill", TaskId=...)` (if still running) and finish quietly with `DONT_NOTIFY`.',
+    '       - If the job is NOT FOUND (deleted by user) or `status` is NOT `ACTIVE` (e.g. `PAUSED`, `COMPLETED`, or `FAILED`), immediately cancel the active schedule via `manage_task(Action="kill", TaskId=...)` (if still running) and finish quietly with `DONT_NOTIFY`.',
   ];
 
   if (job.waves && job.waves.length > 0) {
